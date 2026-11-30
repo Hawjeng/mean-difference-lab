@@ -79,17 +79,23 @@ distribution_svg<-function(r){
  middle<-if(r$tail=='two')0 else if(r$tail=='left')r$critical/3 else -r$critical/3
  out<-c(out,svg_text(X(middle),157,paste0('1−α = ',fmt(1-r$alpha,3)),'#1e40af',14))
  area_label<-paste0(if(r$tail=='two')'α/2 = ' else 'α = ',fmt(if(r$tail=='two')r$alpha/2 else r$alpha,3))
- for(cv in cvs){
-  side<-if(cv<0)-1 else 1;target<-cv+side*.18
-  label_x<-max(110,min(650,X(cv)+side*65))
-  out<-c(out,svg_text(label_x,180,area_label,'#1e40af',13),area_arrow(label_x,189,X(target),245-(245-Y(pdf(target)))*.45))
- }
- p_sides<-if(r$tail=='two')c(-1,1) else if(r$tail=='left')-1 else 1
- for(side in p_sides){
-  boundary<-if(r$tail=='two')side*abs(r$stat) else r$stat
-  target<-max(-hi+.02,min(hi-.02,boundary+side*.15))
-  px<-max(110,min(650,X(boundary)+side*65))
-  out<-c(out,prob_text(px,211,paste0(if(r$tail=='two')'p/2 = ' else 'p = ',pfmt(if(r$tail=='two')r$p/2 else r$p)),'#c97908',13),p_area_arrow(px,220,X(target),245-(245-Y(pdf(target)))*.45))
+ p_label<-paste0(if(r$tail=='two')'p/2 = ' else 'p = ',pfmt(if(r$tail=='two')r$p/2 else r$p))
+ sides<-if(r$tail=='two')c(-1,1) else if(r$tail=='left')-1 else 1
+ for(i in seq_along(sides)){
+  side<-sides[i]
+  p_boundary<-if(r$tail=='two')side*abs(r$stat) else r$stat
+  targets<-c(cvs[i],p_boundary)+side*c(.18,.15)
+  targets<-pmax(-hi+.02,pmin(hi-.02,targets))
+  target_x<-X(targets)
+  target_y<-245-.45*min(245-Y(pdf(targets)))
+  label_limits<-if(r$tail!='two')c(86,674) else if(side<0)c(86,316) else c(444,674)
+  label_center<-max(label_limits[1]+54,min(label_limits[2]-54,mean(target_x)+side*45))
+  # Shared rows and matching horizontal order keep the two arrows from crossing.
+  label_x<-label_center+108*(rank(target_x,ties.method='first')-1.5)
+  out<-c(out,prob_text(label_x[1],188,area_label,'#1e40af',13),
+   prob_text(label_x[2],188,p_label,'#c97908',13),
+   area_arrow(label_x[1],197,target_x[1],target_y),
+   p_area_arrow(label_x[2],197,target_x[2],target_y))
  }
  for(cv in cvs){
   cv_x<-X(cv)
