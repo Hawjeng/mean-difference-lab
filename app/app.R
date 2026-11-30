@@ -66,6 +66,25 @@ result_details<-function(r,labels){
    tags$li(paste0('檢定量 = (差異 − μ₀) / SE = (',fmt(r$difference),' − ',fmt(r$delta0),') / ',fmt(r$se),' = ',fmt(r$stat),'。')),
    tags$li(paste0('比較 p = ',pfmt(r$p),' 與 α = ',r$alpha,'，',if(r$reject)'拒絕 H₀。' else '未能拒絕 H₀。')))),diagrams(r),mean_code(r))
 }
+book_variance_result<-function(x,y,alpha,paired=FALSE){
+ if(paired){
+  complete<-is.finite(x)&is.finite(y)
+  x<-x[complete];y<-y[complete]
+ }
+ lev<-levene_raw(x,y)
+ bf<-levene_raw(x,y,TRUE)
+ p_values<-c(lev$p,bf$p)
+ decisions<-ifelse(is.na(p_values),'無法估計',
+  if(paired)'僅供對照' else ifelse(p_values<alpha,'拒絕 H₀','未能拒絕 H₀'))
+ tags$section(
+  h3('變異數同質性檢定'),
+  p(sprintf('H₀：兩組母體變異數相等（σ₁² = σ₂²）。顯著水準 α = %s。',format(alpha,trim=TRUE))),
+  table_html(data.frame(方法=c('Levene（平均數法）','Brown–Forsythe（中位數法）'),
+   W=fmt(c(lev$W,bf$W)),df1=c(lev$df1,bf$df1),df2=c(lev$df2,bf$df2),
+   p值=ifelse(is.na(p_values),'—',pfmt(p_values)),決策=decisions)),
+  if(paired)hint('這個範例的市區與郊區資料來自同一批受試者。表中的 W 與 p 值按獨立樣本算法列出，僅供對照，不能作為配對資料的變異數同質性判定。')
+  else hint('W 以右尾 F 分配求 p 值。未能拒絕 H₀ 表示目前資料不足以判定兩組母體變異數不同。'))
+}
 variance_lesson<-function(x,y){
  alpha<-.05
  city_dev<-abs(x-mean(x))
@@ -218,13 +237,14 @@ server<-function(input,output,session){
  output$book_raw<-renderTable({x<-current_book();data.frame(序=seq_along(x$a),第一組=x$a,第二組=x$b)},digits=4)
  output$book_links<-renderUI({n<-if(input$example=='age')'Ch10p245age.xlsx' else if(input$example=='levene')'Ch10p266t10.7.xlsx' else 'Ch10p248ex10.1-10.4.xlsx';a(href=paste0('https://hawjeng.github.io/mean-difference-lab/downloads/',n),download=NA,'下載對應 Excel 原檔')})
  output$book_result<-renderUI({safe_ui({x<-current_book();labels<-if(input$example=='age')c('管理研究生','心理研究生') else c('市區','郊區');
+  variance_result<-book_variance_result(x$a,x$b,input$ba,paired=input$example=='paired')
   if(input$example=='levene'){
-   l<-levene_raw(x$a,x$b);bf<-levene_raw(x$a,x$b,TRUE)
-   tagList(div(class='hypothesis','H₀：σ₁² = σ₂²；H₁：σ₁² ≠ σ₂²'),table_html(data.frame(方法=c('Levene（平均數）','Brown–Forsythe（中位數）'),W=fmt(c(l$W,bf$W)),df1=1,df2=l$df2,p值=pfmt(c(l$p,bf$p)),決策=ifelse(c(l$p,bf$p)<input$ba,'拒絕變異數相等','未能拒絕變異數相等'))),p('W 服從右尾 F 參考分配。未顯著不代表已證明變異數相同；不宜只憑前置檢定機械選擇 t 檢定，Welch 可直接作為不假設等變異數的方法。'),variance_code(x$a,x$b,input$ba))
+   tagList(variance_result,variance_code(x$a,x$b,input$ba))
   }else{
    results<-book_tests()
    tagList(show_results(results,labels),
-    if(length(results)>1L)hint('Welch 自由度保留小數。Excel 原檔取整或先四捨五入統計量時，p 值會略有不同。'))
+    if(length(results)>1L)hint('Welch 自由度保留小數。Excel 原檔取整或先四捨五入統計量時，p 值會略有不同。'),
+    variance_result)
   }
  })})
  current_groups<-reactive({req(input$g1,input$g2,input$variable);validate(need(input$g1!=input$g2,'請選擇兩個不同群組。'));v<-survey$variables[[input$variable]];list(a=v$groups[[input$group]][[input$g1]],b=v$groups[[input$group]][[input$g2]],v=v)})
