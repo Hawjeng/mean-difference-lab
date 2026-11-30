@@ -29,7 +29,7 @@ result_details<-function(r,labels){
  tail_label<-switch(r$tail,two='雙尾',left='左尾',right='右尾')
  tagList(
   div(class=if(r$reject)'decision reject' else 'decision',if(r$reject)'拒絕 H₀' else '未能拒絕 H₀'),
-  p(sprintf('%s，差異方向為「%s − %s」。觀察差異 = %s，標準誤 SE = %s，%s_obt = %s，p = %s。',tail_label,labels[1],labels[2],fmt(r$difference),fmt(r$se),r$distribution,fmt(r$stat),pfmt(r$p))),
+  p(sprintf('%s，差異方向為「%s − %s」。觀察差異 = %s，標準誤 SE = %s，',tail_label,labels[1],labels[2],fmt(r$difference),fmt(r$se)),r$distribution,tags$sub('obt',.noWS='before'),sprintf(' = %s，p = %s。',fmt(r$stat),pfmt(r$p))),
   p(if(r$reject)'在指定顯著水準下，有證據支持所設定的對立假設；統計顯著不表示差異很大，也不表示因果關係。' else '資料尚不足以支持所設定的對立假設，不能解釋為已證明兩組相等。'),
   if(r$method=='z')div(class='hypothesis',paste0('已知 σ₁² = ',fmt(r$sigma1^2),'，σ₂² = ',fmt(r$sigma2^2),'。SE = √(σ₁²/n₁ + σ₂²/n₂) = √(',fmt(r$sigma1^2),'/',r$a$n,' + ',fmt(r$sigma2^2),'/',r$b$n,') = ',fmt(r$se),'。輸入的是變異數（原始單位的平方），不是標準差。')),
   tags$details(tags$summary('五步驟與公式代入'),tags$ol(

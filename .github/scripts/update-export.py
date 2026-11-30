@@ -78,6 +78,8 @@ def refresh():
     index_path.write_text(index, encoding="utf-8")
     for source, target in [("app/app.R", "Shiny_app.R"), ("app/stats.R", "stats.R"), ("analysis.R", "analysis.R")]:
         shutil.copyfile(ROOT / source, SITE / target)
+    exercise_path = Path("downloads/exercise-answers.html")
+    shutil.copyfile(ROOT / exercise_path, SITE / exercise_path)
     check = json.loads(app_path.read_text(encoding="utf-8"))
     for item in check:
         actual = (ROOT / "app" / item["name"]).read_text(encoding="utf-8")
