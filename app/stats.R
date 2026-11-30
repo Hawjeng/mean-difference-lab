@@ -42,8 +42,15 @@ levene_summary<-function(a,b,center='meanAbs'){
 levene_raw<-function(x,y,median_center=FALSE){f<-if(median_center)median else mean;a<-summarize(x);b<-summarize(y);a$meanAbs<-summarize(abs(x-f(x)));b$meanAbs<-summarize(abs(y-f(y)));levene_summary(a,b)}
 method_name<-function(m)switch(m,z='獨立 Z：母體變異數已知',pooled="Student's t：等變異數",welch="Welch's t：不假設等變異數",paired='配對 t',one='單樣本 t')
 hypothesis<-function(r,alternative=FALSE){op<-if(r$tail=='two')if(alternative)'≠' else '=' else if(r$tail=='left')if(alternative)'<' else '≥' else if(alternative)'>' else '≤';paste0(if(alternative)'H₁：' else 'H₀：',if(r$method=='one')'μ' else 'μ₁ − μ₂', ' ',op,' ',format(r$delta0,trim=TRUE,scientific=FALSE))}
+critical_label<-function(r)switch(r$tail,two=paste0('±',fmt(r$critical)),left=fmt(-r$critical),right=fmt(r$critical))
 result_frame<-function(results){
- do.call(rbind,lapply(results,function(r)data.frame(方法=method_name(r$method),估計值=fmt(r$difference),SE=fmt(r$se),檢定量=fmt(r$stat),df=if(is.finite(r$df))fmt(r$df,3) else '—',p值=pfmt(r$p),雙側CI下限=fmt(r$lower),雙側CI上限=fmt(r$upper),決策=if(r$reject)'拒絕 H₀' else '未能拒絕 H₀',check.names=FALSE)))
+ frame<-do.call(rbind,lapply(results,function(r)data.frame(方法=method_name(r$method),估計值=fmt(r$difference),SE=fmt(r$se),檢定量=fmt(r$stat),df=if(is.finite(r$df))fmt(r$df,3) else '—',臨界值=critical_label(r),p值=pfmt(r$p),雙側CI下限=fmt(r$lower),雙側CI上限=fmt(r$upper),決策=if(r$reject)'拒絕 H₀' else '未能拒絕 H₀',check.names=FALSE)))
+ distributions<-unique(vapply(results,function(r)r$distribution,character(1)))
+ one_sample<-vapply(results,function(r)r$method=='one',logical(1))
+ names(frame)[names(frame)=='估計值']<-if(all(one_sample))'平均數' else if(any(one_sample))'平均數／平均數差' else '平均數差'
+ names(frame)[names(frame)=='檢定量']<-paste0('檢定量 ',paste0(distributions,'_obt',collapse='／'))
+ names(frame)[names(frame)=='臨界值']<-paste0('臨界值 ',paste0(distributions,'_cv',collapse='／'))
+ frame
 }
 svg_text<-function(x,y,label,color='#183d47',size=13,anchor='middle'){
  text<-gsub('([zt])_?(obt|cv)','\\1<tspan baseline-shift="sub" font-size="75%">\\2</tspan>',esc(label),perl=TRUE)
