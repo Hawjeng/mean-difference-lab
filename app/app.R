@@ -32,24 +32,24 @@ se_df_steps<-function(r){
  s2<-r$b$sd
  switch(r$method,
   pooled=c(
-   sprintf('綜合變異數 sₚ²（式 10-7）= [(n₁ − 1)s₁² + (n₂ − 1)s₂²] ÷ (n₁ + n₂ − 2) = [(%d − 1) × %s + (%d − 1) × %s] ÷ (%d + %d − 2) ≈ %s。',n1,fmt(s1^2,6),n2,fmt(s2^2,6),n1,n2,fmt(r$sp2,6)),
-   sprintf('估計變異誤（式 10-8）= sₚ²(1/n₁ + 1/n₂) ≈ %s × (1/%d + 1/%d) ≈ %s。',fmt(r$sp2,6),n1,n2,fmt(r$se^2,6)),
-   sprintf('SE（式 10-9）= √估計變異誤 ≈ √%s ≈ %s。',fmt(r$se^2,6),fmt(r$se)),
-   sprintf('df（式 10-6）= (n₁ − 1) + (n₂ − 1) = (%d − 1) + (%d − 1) = %d。',n1,n2,r$df)),
+   sprintf('綜合變異數 sₚ²= [(n₁ − 1)s₁² + (n₂ − 1)s₂²] ÷ (n₁ + n₂ − 2) = [(%d − 1) × %s + (%d − 1) × %s] ÷ (%d + %d − 2) ≈ %s。',n1,fmt(s1^2,6),n2,fmt(s2^2,6),n1,n2,fmt(r$sp2,6)),
+   sprintf('估計變異誤= sₚ²(1/n₁ + 1/n₂) ≈ %s × (1/%d + 1/%d) ≈ %s。',fmt(r$sp2,6),n1,n2,fmt(r$se^2,6)),
+   sprintf('SE= √估計變異誤 ≈ √%s ≈ %s。',fmt(r$se^2,6),fmt(r$se)),
+   sprintf('df= (n₁ − 1) + (n₂ − 1) = (%d − 1) + (%d − 1) = %d。',n1,n2,r$df)),
   welch={
    v1<-s1^2/n1
    v2<-s2^2/n2
    c(
     sprintf('兩組抽樣變異誤分別為 v₁ = s₁²/n₁ ≈ %s/%d ≈ %s，以及 v₂ = s₂²/n₂ ≈ %s/%d ≈ %s。',fmt(s1^2,6),n1,fmt(v1,6),fmt(s2^2,6),n2,fmt(v2,6)),
-    sprintf('估計變異誤（式 10-4）= v₁ + v₂ ≈ %s + %s ≈ %s。',fmt(v1,6),fmt(v2,6),fmt(r$se^2,6)),
-    sprintf('SE（式 10-5）= √(v₁ + v₂) ≈ √%s ≈ %s。',fmt(r$se^2,6),fmt(r$se)),
-    sprintf('df*（式 10-10）= (v₁ + v₂)² ÷ [v₁²/(n₁ − 1) + v₂²/(n₂ − 1)] ≈ (%s + %s)² ÷ [%s²/(%d − 1) + %s²/(%d − 1)] ≈ %s。',fmt(v1,6),fmt(v2,6),fmt(v1,6),n1,fmt(v2,6),n2,fmt(r$df,4)),
+    sprintf('估計變異誤= v₁ + v₂ ≈ %s + %s ≈ %s。',fmt(v1,6),fmt(v2,6),fmt(r$se^2,6)),
+    sprintf('SE= √(v₁ + v₂) ≈ √%s ≈ %s。',fmt(r$se^2,6),fmt(r$se)),
+    sprintf('df*= (v₁ + v₂)² ÷ [v₁²/(n₁ − 1) + v₂²/(n₂ − 1)] ≈ (%s + %s)² ÷ [%s²/(%d − 1) + %s²/(%d − 1)] ≈ %s。',fmt(v1,6),fmt(v2,6),fmt(v1,6),n1,fmt(v2,6),n2,fmt(r$df,4)),
     '中間數值為顯示用近似值。t 分配與 p 值使用完整的 df*。')
   },
-  z=sprintf('SE（式 10-3）= √(σ₁²/n₁ + σ₂²/n₂) ≈ √(%s/%d + %s/%d) ≈ %s。標準常態分配無須設定 df。',fmt(r$sigma1^2,6),n1,fmt(r$sigma2^2,6),n2,fmt(r$se)),
+  z=sprintf('SE= √(σ₁²/n₁ + σ₂²/n₂) ≈ √(%s/%d + %s/%d) ≈ %s。標準常態分配無須設定 df。',fmt(r$sigma1^2,6),n1,fmt(r$sigma2^2,6),n2,fmt(r$se)),
   paired=c(
-   sprintf('估計變異誤（式 10-13）= (s₁² + s₂² − 2rs₁s₂) / n ≈ (%s² + %s² − 2 × (%s) × %s × %s) / %d ≈ %s。',fmt(s1,6),fmt(s2,6),fmt(r$r,6),fmt(s1,6),fmt(s2,6),n1,fmt(r$se^2,6)),
-   sprintf('SE（式 10-14）= √估計變異誤 ≈ √%s ≈ %s。df = n − 1 = %d − 1 = %d。',fmt(r$se^2,6),fmt(r$se),n1,r$df)),
+   sprintf('估計變異誤= (s₁² + s₂² − 2rs₁s₂) / n ≈ (%s² + %s² − 2 × (%s) × %s × %s) / %d ≈ %s。',fmt(s1,6),fmt(s2,6),fmt(r$r,6),fmt(s1,6),fmt(s2,6),n1,fmt(r$se^2,6)),
+   sprintf('SE= √估計變異誤 ≈ √%s ≈ %s。df = n − 1 = %d − 1 = %d。',fmt(r$se^2,6),fmt(r$se),n1,r$df)),
   one=sprintf('SE = s/√n ≈ %s/√%d ≈ %s。df = n − 1 = %d − 1 = %d。',fmt(s1,6),n1,fmt(r$se),n1,r$df))
 }
 result_details<-function(r,labels){
