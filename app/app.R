@@ -36,7 +36,7 @@ result_details<-function(r,labels){
    tags$li(paste('發展假設：',hypothesis(r),'；',hypothesis(r,TRUE))),
    tags$li(paste0('評估設計：',method_name(r$method),'。',if(r$method=='paired')paste0('n = ',r$a$n,' 對，r = ',fmt(r$r),'。') else paste0('n₁ = ',r$a$n,if(!is.null(r$b))paste0('，n₂ = ',r$b$n) else '', '。'))),
    tags$li(paste0('設定 α = ',r$alpha,'；',tail_label,'；',r$distribution,' 分配',if(is.finite(r$df))paste0('，df = ',fmt(r$df,3)) else '', '。')),
-   tags$li(paste0('檢定量 = (差異 − Δ₀) / SE = (',fmt(r$difference),' − ',fmt(r$delta0),') / ',fmt(r$se),' = ',fmt(r$stat),'。')),
+   tags$li(paste0('檢定量 = (差異 − μ₀) / SE = (',fmt(r$difference),' − ',fmt(r$delta0),') / ',fmt(r$se),' = ',fmt(r$stat),'。')),
    tags$li(paste0('比較 p = ',pfmt(r$p),' 與 α = ',r$alpha,'，',if(r$reject)'拒絕 H₀。' else '未能拒絕 H₀。')))),diagrams(r),mean_code(r))
 }
 example_choices<-c('Uber 搭車：獨立樣本 Z／Student／Welch'='uber','研究生年齡：獨立樣本比較'='age','Uber 搭車：同八人的配對 t'='paired','變異數同質檢驗：Levene 與 Brown–Forsythe'='levene')
