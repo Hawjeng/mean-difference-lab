@@ -83,8 +83,7 @@ distribution_svg<-function(r){
  area_arrow<-function(x1,y1,x2,y2)sprintf('<path d="M%.2f %.2f L%.2f %.2f" fill="none" stroke="#1e40af" stroke-width="1.3" marker-end="url(#%s)"/>',x1,y1,x2,y2,arrow_id)
  p_area_arrow<-function(...){a<-gsub('#1e40af','#c97908',area_arrow(...),fixed=TRUE);a<-gsub(paste0('#',arrow_id),'#p-area-arrow',a,fixed=TRUE);halo<-sub('marker-end="[^"]+"','',a);halo<-gsub('#c97908','white',halo,fixed=TRUE);halo<-gsub('stroke-width="1.3"','stroke-width="4"',halo,fixed=TRUE);paste0(halo,a)}
  prob_text<-function(...)sub('<text ','<text stroke="white" stroke-width="2" paint-order="stroke" ',svg_text(...),fixed=TRUE)
- middle<-if(r$tail=='two')0 else if(r$tail=='left')r$critical/3 else -r$critical/3
- out<-c(out,svg_text(X(middle),157,paste0('1−α = ',fmt(1-r$alpha,3)),'#1e40af',14))
+ out<-c(out,svg_text(X(0),157,paste0('1−α = ',fmt(1-r$alpha,3)),'#1e40af',14))
  area_label<-paste0(if(r$tail=='two')'α/2 = ' else 'α = ',fmt(if(r$tail=='two')r$alpha/2 else r$alpha,3))
  p_label<-paste0(if(r$tail=='two')'p/2 = ' else 'p = ',pfmt(if(r$tail=='two')r$p/2 else r$p))
  sides<-if(r$tail=='two')c(-1,1) else if(r$tail=='left')-1 else 1

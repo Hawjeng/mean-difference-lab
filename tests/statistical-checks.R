@@ -41,7 +41,7 @@ cat('PASS: group mean t/Z CI endpoints, 95%/99% confidence, SVG labels and unava
 for(m in c('z','welch'))for(tail in c('two','left','right')){
  r<-test_raw(b$uber$a,b$uber$b,m,tail=tail,sigma1=sqrt(2),sigma2=sqrt(2));svg<-distribution_svg(r)
  stopifnot(length(gregexpr('<svg ',svg,fixed=TRUE)[[1]])==1,
-  grepl('1−α = 0.950',svg,fixed=TRUE),grepl(if(tail=='two')'α/2 = 0.025' else 'α = 0.050',svg,fixed=TRUE),
+  grepl('<text x="380.00" y="157.00"[^>]*>1−α = 0.950</text>',svg,perl=TRUE),grepl(if(tail=='two')'α/2 = 0.025' else 'α = 0.050',svg,fixed=TRUE),
   grepl('marker-end="url(#area-arrow-',svg,fixed=TRUE),grepl('#1e40af',svg,fixed=TRUE),grepl('#fbbf24',svg,fixed=TRUE),!grepl('alpha-hatch',svg,fixed=TRUE))
  stopifnot(!grepl('-statistic',svg,fixed=TRUE),!grepl(' 分配',svg,fixed=TRUE))
  if(m=='z'){

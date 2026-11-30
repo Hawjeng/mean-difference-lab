@@ -27,3 +27,41 @@ document.addEventListener('click', event => {
   worker.postMessage({code});
  }catch(error){finish(error.message,false);}
 });
+
+document.addEventListener('click', async event => {
+ const button = event.target.closest('.lab-r-run');
+ if (!button) return;
+ const block = button.closest('.syntax-block');
+ const output = block.querySelector('.r-console');
+ const code = block.querySelector('textarea').value;
+ button.disabled = true;
+ output.textContent = '正在載入 R 並執行…';
+ let runtime, timer, active = true;
+ try {
+  await Promise.race([
+   (async () => {
+    const { WebR, ChannelType } = await import('https://webr.r-wasm.org/v0.4.2/webr.mjs');
+    if (!active) return;
+    runtime = new WebR({ channelType: ChannelType.PostMessage });
+    await runtime.init();
+    const shelter = await new runtime.Shelter();
+    const { output: messages } = await shelter.captureR(code, { captureGraphics: false, withAutoprint: true });
+    if (active) {
+     output.textContent = messages.map(({ type, data }) =>
+      typeof data === 'string' ? data : data?.message ?? type
+     ).join('\n') || '執行完成。此段語法沒有文字輸出。';
+    }
+   })(),
+   new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('R 執行逾時。')), 120000);
+   })
+  ]);
+ } catch (error) {
+  output.textContent = 'R 執行失敗\n' + error.message;
+ } finally {
+  active = false;
+  clearTimeout(timer);
+  runtime?.close();
+  button.disabled = false;
+ }
+});

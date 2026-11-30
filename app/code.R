@@ -2,17 +2,19 @@
 code_number<-function(x)format(x,digits=17,trim=TRUE,scientific=TRUE,decimal.mark='.')
 code_string<-function(x)encodeString(x,quote='"')
 code_vector<-function(x)paste(code_number(x),collapse=', ')
-code_panel<-function(r_code,py_code,show_console=FALSE){
+code_panel<-function(r_code,py_code,show_console=FALSE,editable=FALSE){
  block<-function(title,code,filename){
   editor<-div(
    tags$button(type='button',class='btn btn-default lab-code-download','data-filename'=filename,paste('下載',filename)),
-   tags$textarea(class='form-control',rows=12,readonly=NA,spellcheck='false','aria-label'=paste(title,'語法'),code))
+   tags$textarea(class='form-control',rows=12,readonly=if(!editable)NA,spellcheck='false','aria-label'=paste(title,'語法'),code))
   output<-if(show_console){
    if(title=='R'){
     script<-textConnection(code,encoding='UTF-8')
     on.exit(close(script))
     transcript<-capture.output(source(script,local=new.env(),echo=TRUE,print.eval=TRUE,max.deparse.length=Inf))
-    div(h5('R 主控台原始輸出'),tags$pre(class='syntax-console',paste(transcript,collapse='\n')))
+    div(h5('R 主控台輸出'),
+     if(editable)tags$button(type='button',class='btn btn-default lab-r-run','執行 R'),
+     tags$pre(class='syntax-console r-console',role='status',paste(transcript,collapse='\n')))
    }else div(h5('Python 主控台原始輸出'),
     tags$button(type='button',class='btn btn-default lab-python-run','執行 Python'),
     tags$pre(class='syntax-console python-console',role='status','首次執行需下載 Python 與 SciPy。'))
@@ -42,7 +44,7 @@ mean_code<-function(r,show_console=FALSE){
  py_code<-paste(c('# 第一組減第二組；單樣本檢定使用第一組平均數。',settings,'',python_mean_body),collapse='\n')
  code_panel(r_code,py_code,show_console)
 }
-variance_code<-function(x,y,alpha,show_console=FALSE){
+variance_code<-function(x,y,alpha,show_console=FALSE,editable=FALSE){
  r_code<-paste(c(paste0('x <- c(',code_vector(x),')'),paste0('y <- c(',code_vector(y),')'),
   paste('alpha <-',code_number(alpha)),
   'for (center in list(mean, median)) {',
@@ -58,7 +60,7 @@ variance_code<-function(x,y,alpha,show_console=FALSE){
   'for center in ("mean", "median"):',
   '    result = stats.levene(x, y, center=center)',
   '    print(center, result, "reject_H0 =", result.pvalue < alpha)'),collapse='\n')
- code_panel(r_code,py_code,show_console)
+ code_panel(r_code,py_code,show_console,editable=editable)
 }
 
 syntax_cards<-function(panel){

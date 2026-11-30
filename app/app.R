@@ -25,6 +25,33 @@ show_results<-function(results,labels){
   hint(sprintf('表中 CI 固定為雙側 %.1f%% 差異信賴區間。僅雙尾且使用相同模型時，CI 是否包含 μ₀ 與 α 檢定相對應。',(1-r$alpha)*100)),
   if(length(results)==1L) sections[[1]] else div(class='book-test-comparison',sections))
 }
+se_df_steps<-function(r){
+ n1<-r$a$n
+ n2<-r$b$n
+ s1<-r$a$sd
+ s2<-r$b$sd
+ switch(r$method,
+  pooled=c(
+   sprintf('綜合變異數 sₚ²（式 10-7）= [(n₁ − 1)s₁² + (n₂ − 1)s₂²] ÷ (n₁ + n₂ − 2) = [(%d − 1) × %s + (%d − 1) × %s] ÷ (%d + %d − 2) ≈ %s。',n1,fmt(s1^2,6),n2,fmt(s2^2,6),n1,n2,fmt(r$sp2,6)),
+   sprintf('估計變異誤（式 10-8）= sₚ²(1/n₁ + 1/n₂) ≈ %s × (1/%d + 1/%d) ≈ %s。',fmt(r$sp2,6),n1,n2,fmt(r$se^2,6)),
+   sprintf('SE（式 10-9）= √估計變異誤 ≈ √%s ≈ %s。',fmt(r$se^2,6),fmt(r$se)),
+   sprintf('df（式 10-6）= (n₁ − 1) + (n₂ − 1) = (%d − 1) + (%d − 1) = %d。',n1,n2,r$df)),
+  welch={
+   v1<-s1^2/n1
+   v2<-s2^2/n2
+   c(
+    sprintf('兩組抽樣變異誤分別為 v₁ = s₁²/n₁ ≈ %s/%d ≈ %s，以及 v₂ = s₂²/n₂ ≈ %s/%d ≈ %s。',fmt(s1^2,6),n1,fmt(v1,6),fmt(s2^2,6),n2,fmt(v2,6)),
+    sprintf('估計變異誤（式 10-4）= v₁ + v₂ ≈ %s + %s ≈ %s。',fmt(v1,6),fmt(v2,6),fmt(r$se^2,6)),
+    sprintf('SE（式 10-5）= √(v₁ + v₂) ≈ √%s ≈ %s。',fmt(r$se^2,6),fmt(r$se)),
+    sprintf('df*（式 10-10）= (v₁ + v₂)² ÷ [v₁²/(n₁ − 1) + v₂²/(n₂ − 1)] ≈ (%s + %s)² ÷ [%s²/(%d − 1) + %s²/(%d − 1)] ≈ %s。',fmt(v1,6),fmt(v2,6),fmt(v1,6),n1,fmt(v2,6),n2,fmt(r$df,4)),
+    '中間數值為顯示用近似值。t 分配與 p 值使用完整的 df*。')
+  },
+  z=sprintf('SE（式 10-3）= √(σ₁²/n₁ + σ₂²/n₂) ≈ √(%s/%d + %s/%d) ≈ %s。標準常態分配無須設定 df。',fmt(r$sigma1^2,6),n1,fmt(r$sigma2^2,6),n2,fmt(r$se)),
+  paired=c(
+   sprintf('估計變異誤（式 10-13）= (s₁² + s₂² − 2rs₁s₂) / n ≈ (%s² + %s² − 2 × (%s) × %s × %s) / %d ≈ %s。',fmt(s1,6),fmt(s2,6),fmt(r$r,6),fmt(s1,6),fmt(s2,6),n1,fmt(r$se^2,6)),
+   sprintf('SE（式 10-14）= √估計變異誤 ≈ √%s ≈ %s。df = n − 1 = %d − 1 = %d。',fmt(r$se^2,6),fmt(r$se),n1,r$df)),
+  one=sprintf('SE = s/√n ≈ %s/√%d ≈ %s。df = n − 1 = %d − 1 = %d。',fmt(s1,6),n1,fmt(r$se),n1,r$df))
+}
 result_details<-function(r,labels){
  tail_label<-switch(r$tail,two='雙尾',left='左尾',right='右尾')
  tagList(
@@ -35,7 +62,7 @@ result_details<-function(r,labels){
   tags$details(tags$summary('五步驟與公式代入'),tags$ol(
    tags$li(paste('發展假設：',hypothesis(r),'；',hypothesis(r,TRUE))),
    tags$li(paste0('評估設計：',method_name(r$method),'。',if(r$method=='paired')paste0('n = ',r$a$n,' 對，r = ',fmt(r$r),'。') else paste0('n₁ = ',r$a$n,if(!is.null(r$b))paste0('，n₂ = ',r$b$n) else '', '。'))),
-   tags$li(paste0('設定 α = ',r$alpha,'；',tail_label,'；',r$distribution,' 分配',if(is.finite(r$df))paste0('，df = ',fmt(r$df,3)) else '', '。')),
+   tags$li(paste0('設定 α = ',r$alpha,'；',tail_label,'；',r$distribution,' 分配',if(is.finite(r$df))paste0('，df = ',fmt(r$df,3)) else '', '。'),tags$ul(lapply(se_df_steps(r),tags$li))),
    tags$li(paste0('檢定量 = (差異 − μ₀) / SE = (',fmt(r$difference),' − ',fmt(r$delta0),') / ',fmt(r$se),' = ',fmt(r$stat),'。')),
    tags$li(paste0('比較 p = ',pfmt(r$p),' 與 α = ',r$alpha,'，',if(r$reject)'拒絕 H₀。' else '未能拒絕 H₀。')))),diagrams(r),mean_code(r))
 }
@@ -47,7 +74,25 @@ variance_lesson<-function(x,y){
  bf<-levene_raw(x,y,TRUE)
  overall_dev<-mean(c(city_dev,suburb_dev))
  between<-length(x)*(mean(city_dev)-overall_dev)^2+length(y)*(mean(suburb_dev)-overall_dev)^2
- within<-sum((city_dev-mean(city_dev))^2)+sum((suburb_dev-mean(suburb_dev))^2)
+ city_sq<-(city_dev-mean(city_dev))^2
+ suburb_sq<-(suburb_dev-mean(suburb_dev))^2
+ within<-sum(city_sq)+sum(suburb_sq)
+ group_headers<-function()list(
+  tags$th('原始值 X',scope='col'),
+  tags$th(HTML('絕對離差 |X − X̄|'),scope='col'),
+  tags$th(HTML('平方離差 (Δ<sub>ij</sub> − Δ̄<sub>i</sub>)<sup>2</sup>'),scope='col'))
+ cells<-function(values)lapply(values,tags$td)
+ summary_row<-function(label,values)tags$tr(tags$th(label,scope='row'),cells(values))
+ worked_table<-div(class='table-scroll levene-worked-table',tags$table(
+  tags$thead(
+   tags$tr(tags$th('觀測',rowspan=2,scope='col'),tags$th('市區',colspan=3,scope='colgroup'),tags$th('郊區',colspan=3,scope='colgroup')),
+   tags$tr(group_headers(),group_headers())),
+  tags$tbody(lapply(seq_along(x),function(i)tags$tr(
+   tags$th(i,scope='row'),cells(c(x[i],fmt(city_dev[i],2),fmt(city_sq[i],3),y[i],fmt(suburb_dev[i],2),fmt(suburb_sq[i],3)))))),
+  tags$tfoot(
+   summary_row('總和',c(sum(x),fmt(sum(city_dev),2),fmt(sum(city_sq),3),sum(y),fmt(sum(suburb_dev),2),fmt(sum(suburb_sq),3))),
+   summary_row('平均數',c(fmt(mean(x),2),fmt(mean(city_dev)), '—',fmt(mean(y),2),fmt(mean(suburb_dev)), '—')),
+   summary_row('樣本變異數',c(fmt(var(x)), '—', '—',fmt(var(y)), '—', '—')))))
  tagList(
   card(h2('變異數同質假設'),
    p('獨立樣本 t 檢定用來比較不同母體的平均數。平均數描述分配的位置，變異數描述觀測值在平均數附近的離散程度。以 Uber 資料為例，市區和郊區的平均搭車次數可以不同，兩組各自的搭車次數也可能有不同程度的分散。'),
@@ -70,21 +115,29 @@ variance_lesson<-function(x,y){
   card(h2('表 10.7 Uber 搭車次數'),
    p(sprintf('第 10 章範例 10.25 的資料。市區與郊區各有 %d 位不同上班族，資料為每週搭車次數。',length(x))),
    p(sprintf('市區平均數為 %.2f，郊區平均數為 %.2f。第一筆的絕對離差分別是 |%g − %.2f| = %.2f 和 |%g − %.2f| = %.2f。',mean(x),mean(y),x[1],mean(x),city_dev[1],y[1],mean(y),suburb_dev[1])),
-   table_html(data.frame(序=seq_along(x),市區次數=x,市區絕對離差=fmt(city_dev,2),郊區次數=y,郊區絕對離差=fmt(suburb_dev,2))),
+   worked_table,
+   hint('逐筆平方離差顯示到小數第三位，總和與 W 以完整數值計算。市區和郊區並列供對照。'),
    p(sprintf('兩組的平均絕對離差分別為 %.2f ÷ %d = %.4f 與 %.2f ÷ %d = %.4f。合併 %d 筆絕對離差，得到全體平均絕對離差 %.5f。',sum(city_dev),length(x),mean(city_dev),sum(suburb_dev),length(y),mean(suburb_dev),length(x)+length(y),overall_dev)),
    p(sprintf('以各組平均絕對離差與全體平均的差距求得組間平方和 %.6f，再以每筆絕對離差與其組平均的差距求得組內平方和 %.5f。',between,within)),
    p(sprintf('本例有 %d 組、%d 筆觀測，所以組間與組內的自由度分別為 %d 與 %d。兩個平方和各除以其自由度後，即為組間均方與組內均方。',2,length(x)+length(y),lev$df1,lev$df2)),
-   div(class='hypothesis',sprintf('W = (%.6f ÷ %d) / (%.5f ÷ %d) = %.4f',between,lev$df1,within,lev$df2,lev$W)),
+   h3('把表內數值代入 W'),
+   div(class='hypothesis levene-substitution',
+    p(sprintf('組間均方 = [%d × (%.4f − %.5f)² + %d × (%.4f − %.5f)²] ÷ (2 − 1) = %.6f',
+     length(x),mean(city_dev),overall_dev,length(y),mean(suburb_dev),overall_dev,between/lev$df1)),
+    p(sprintf('組內均方 = (%.5f + %.5f) ÷ (%d − 2) = %.6f',
+     sum(city_sq),sum(suburb_sq),length(x)+length(y),within/lev$df2)),
+    p(strong(sprintf('W = %.6f ÷ %.6f = %.4f',between/lev$df1,within/lev$df2,lev$W)))),
    h3('R 與 Python 結果'),
    table_html(data.frame(方法=c('Levene（平均數）','Brown–Forsythe（中位數）'),W=fmt(c(lev$W,bf$W)),df1=c(lev$df1,bf$df1),df2=c(lev$df2,bf$df2),p值=pfmt(c(lev$p,bf$p)))),
    p(sprintf('Levene 的 p = %.4f，大於 α = %.2f，因此未能拒絕 H₀。這組樣本沒有提供足夠證據判定市區與郊區的母體變異數不同。',lev$p,alpha)),
    a(href='https://hawjeng.github.io/mean-difference-lab/downloads/Ch10p266t10.7.xlsx',download=NA,'下載表 10.7 的 Excel 資料')),
   card(h2('重現檢定'),
    p('R 對絕對離差執行單因子變異數分析。Python 呼叫 scipy.stats.levene，並用 center 指定組內中心。'),
-   syntax_cards(variance_code(x,y,alpha,show_console=TRUE))))
+   p('可修改左側語法，例如更改 x、y 或 alpha，再按執行。右側顯示本次結果，下載會保存目前的語法。'),
+   syntax_cards(variance_code(x,y,alpha,show_console=TRUE,editable=TRUE))))
 }
 example_choices<-c('Uber 搭車：獨立樣本 Z／Student／Welch'='uber','研究生年齡：獨立樣本比較'='age','Uber 搭車：同八人的配對 t'='paired','變異數同質檢驗：Levene 與 Brown–Forsythe'='levene')
-ui<-fluidPage(tags$head(tags$title('平均數差異檢定｜邱皓政統計互動教材'),tags$link(rel='stylesheet',href='style.css?v=compact-book-settings'),tags$script(src='downloads.js')),
+ui<-fluidPage(tags$head(tags$title('平均數差異檢定｜邱皓政統計互動教材'),tags$link(rel='stylesheet',href='style.css?v=levene-worked-table'),tags$script(src='downloads.js')),
  tags$head(tags$link(rel='stylesheet',href='https://hawjeng.github.io/assets/lab-return.css')),
  div(class='app-top',a(href='https://hawjeng.github.io/resources.html#statistics-apps',class='lab-return','← 返回教學與專案'),a(href='https://hawjeng.github.io/statistical-inference-lab/','區間估計與假設檢定'),a(href='https://github.com/Hawjeng/mean-difference-lab',target='_blank',rel='noopener','GitHub 原始碼')),
  div(class='app-title',p(class='eyebrow','STATISTICS LAB · COMPARING TWO MEANS'),h1('平均數差異檢定'),p('先辨識研究設計，再看標準誤、拒絕域與尾機率。')),
@@ -162,7 +215,7 @@ server<-function(input,output,session){
    syntax_cards(mean_code(survey_test(),show_console=TRUE)))
  })})
  output$book_question<-renderUI({p(switch(input$example,uber='市區與郊區各 8 位不同上班族的每週 Uber 次數。第一組為市區，第二組為郊區。Z 示範假定兩組母體變異數皆為 2（σ=√2）。',age='管理研究生與心理研究生各 25 筆年齡。原始欄位並列不代表配對，這裡採獨立樣本。Z 示範假定兩組 σ=2。',paired='相同八位上班族分別在市區與郊區工作時的搭車次數，依原始資料逐列配對；差異為市區 − 郊區。',levene='以表 10.7 的兩組 Uber 次數檢驗變異數。Levene 使用平均數，Brown–Forsythe 使用中位數。'))})
- output$book_raw<-renderTable({x<-current_book();data.frame(序=x$a*0+seq_along(x$a),第一組=x$a,第二組=x$b)},digits=4)
+ output$book_raw<-renderTable({x<-current_book();data.frame(序=seq_along(x$a),第一組=x$a,第二組=x$b)},digits=4)
  output$book_links<-renderUI({n<-if(input$example=='age')'Ch10p245age.xlsx' else if(input$example=='levene')'Ch10p266t10.7.xlsx' else 'Ch10p248ex10.1-10.4.xlsx';a(href=paste0('https://hawjeng.github.io/mean-difference-lab/downloads/',n),download=NA,'下載對應 Excel 原檔')})
  output$book_result<-renderUI({safe_ui({x<-current_book();labels<-if(input$example=='age')c('管理研究生','心理研究生') else c('市區','郊區');
   if(input$example=='levene'){

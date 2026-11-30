@@ -35,3 +35,13 @@ body{font-family:"Microsoft JhengHei","PingFang TC",Arial,sans-serif;color:#183d
 .book-setup .hint{margin:0 0 8px}
 @media(max-width:767px){.book-primary{grid-template-columns:minmax(0,1fr)}.book-settings{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.book-known-variances{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.book-settings,.book-known-variances{grid-template-columns:minmax(0,1fr)}}
+
+.levene-worked-table table{min-width:720px;border-top:2px solid #426675;border-bottom:2px solid #426675}
+.levene-worked-table th,.levene-worked-table td{text-align:center;font-variant-numeric:tabular-nums}
+.levene-worked-table thead th[scope=colgroup]{font-size:1.15em}
+.levene-worked-table thead tr:first-child th:last-child,
+.levene-worked-table thead tr:nth-child(2) th:nth-child(4),
+.levene-worked-table tbody td:nth-child(5),
+.levene-worked-table tfoot td:nth-child(5){border-left:2px solid #d3e1e6}
+.levene-worked-table tfoot{background:#eaf2f5;border-top:2px solid #c3d8df}
+.levene-substitution p:last-child{margin-bottom:0}
