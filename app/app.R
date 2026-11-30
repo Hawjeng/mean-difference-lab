@@ -39,6 +39,37 @@ result_details<-function(r,labels){
    tags$li(paste0('檢定量 = (差異 − μ₀) / SE = (',fmt(r$difference),' − ',fmt(r$delta0),') / ',fmt(r$se),' = ',fmt(r$stat),'。')),
    tags$li(paste0('比較 p = ',pfmt(r$p),' 與 α = ',r$alpha,'，',if(r$reject)'拒絕 H₀。' else '未能拒絕 H₀。')))),diagrams(r),mean_code(r))
 }
+variance_lesson<-function(x,y){
+ alpha<-.05
+ city_dev<-abs(x-mean(x))
+ suburb_dev<-abs(y-mean(y))
+ lev<-levene_raw(x,y)
+ bf<-levene_raw(x,y,TRUE)
+ overall_dev<-mean(c(city_dev,suburb_dev))
+ between<-length(x)*(mean(city_dev)-overall_dev)^2+length(y)*(mean(suburb_dev)-overall_dev)^2
+ within<-sum((city_dev-mean(city_dev))^2)+sum((suburb_dev-mean(suburb_dev))^2)
+ tagList(
+  card(h2('Levene 變異數同質性檢定'),
+   p('用各筆資料到組內中心的絕對距離衡量離散程度，再比較各組的平均距離。以平均數為中心是原始的 Levene 檢定，以中位數為中心是 Brown–Forsythe 版本，較不容易受極端值影響。'),
+   div(class='hypothesis',p('H₀：市區與郊區的母體變異數相等（σ₁² = σ₂²）'),p('H₁：兩個母體的變異數不相等（σ₁² ≠ σ₂²）')),
+   tags$ol(
+    tags$li('各組先求自己的平均數，再把每筆觀測轉成絕對離差 Zᵢⱼ = |Xᵢⱼ − X̄ᵢ|。'),
+    tags$li('對絕對離差做單因子變異數分析，以組間均方除以組內均方得到 W。'),
+    tags$li('用右尾 F 分配計算 p 值。共有 k 組、N 筆觀測時，自由度為 k − 1 與 N − k。'))),
+  card(h2('表 10.7 Uber 搭車次數'),
+   p(sprintf('第 10 章範例 10.25 的資料。市區與郊區各有 %d 位不同上班族，資料為每週搭車次數。',length(x))),
+   p(sprintf('市區平均數為 %.2f，郊區平均數為 %.2f。第一筆的絕對離差分別是 |%g − %.2f| = %.2f 和 |%g − %.2f| = %.2f。',mean(x),mean(y),x[1],mean(x),city_dev[1],y[1],mean(y),suburb_dev[1])),
+   table_html(data.frame(序=seq_along(x),市區次數=x,市區絕對離差=fmt(city_dev,2),郊區次數=y,郊區絕對離差=fmt(suburb_dev,2))),
+   p(sprintf('市區與郊區的平均絕對離差分別為 %.4f 與 %.4f。組間平方和為 %.6f，組內平方和為 %.5f。',mean(city_dev),mean(suburb_dev),between,within)),
+   div(class='hypothesis',sprintf('W = (%.6f ÷ %d) / (%.5f ÷ %d) = %.4f',between,lev$df1,within,lev$df2,lev$W)),
+   h3('R 與 Python 結果'),
+   table_html(data.frame(方法=c('Levene（平均數）','Brown–Forsythe（中位數）'),W=fmt(c(lev$W,bf$W)),df1=c(lev$df1,bf$df1),df2=c(lev$df2,bf$df2),p值=pfmt(c(lev$p,bf$p)))),
+   p(sprintf('Levene 的 p = %.4f，大於 α = %.2f，因此未能拒絕 H₀。這組樣本沒有提供足夠證據判定市區與郊區的母體變異數不同。',lev$p,alpha)),
+   a(href='https://hawjeng.github.io/mean-difference-lab/downloads/Ch10p266t10.7.xlsx',download=NA,'下載表 10.7 的 Excel 資料')),
+  card(h2('重現檢定'),
+   p('R 對絕對離差執行單因子變異數分析。Python 呼叫 scipy.stats.levene，並用 center 指定組內中心。'),
+   syntax_cards(variance_code(x,y,alpha,show_console=TRUE))))
+}
 example_choices<-c('Uber 搭車：獨立樣本 Z／Student／Welch'='uber','研究生年齡：獨立樣本比較'='age','Uber 搭車：同八人的配對 t'='paired','變異數同質檢驗：Levene 與 Brown–Forsythe'='levene')
 ui<-fluidPage(tags$head(tags$title('平均數差異檢定｜邱皓政統計互動教材'),tags$link(rel='stylesheet',href='style.css?v=compact-book-settings'),tags$script(src='downloads.js')),
  tags$head(tags$link(rel='stylesheet',href='https://hawjeng.github.io/assets/lab-return.css')),
@@ -46,6 +77,7 @@ ui<-fluidPage(tags$head(tags$title('平均數差異檢定｜邱皓政統計互�
  div(class='app-title',p(class='eyebrow','STATISTICS LAB · COMPARING TWO MEANS'),h1('平均數差異檢定'),p('先辨識研究設計，再看標準誤、拒絕域與尾機率。')),
  tabsetPanel(id='main_tab',selected='原理與流程',
   tabPanel('原理與流程',includeHTML('www/lesson.html')),
+  tabPanel('變異數同質性檢定',variance_lesson(book$uber$a,book$uber$b)),
   tabPanel('課本範例',card(div(class='book-setup',h3('從各節資料開始'),
    div(class='book-primary',
     selectInput('example','範例主題',example_choices),
