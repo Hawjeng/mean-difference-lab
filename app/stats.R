@@ -83,7 +83,8 @@ distribution_svg<-function(r){
  area_arrow<-function(x1,y1,x2,y2)sprintf('<path d="M%.2f %.2f L%.2f %.2f" fill="none" stroke="#1e40af" stroke-width="1.3" marker-end="url(#%s)"/>',x1,y1,x2,y2,arrow_id)
  p_area_arrow<-function(...){a<-gsub('#1e40af','#c97908',area_arrow(...),fixed=TRUE);a<-gsub(paste0('#',arrow_id),'#p-area-arrow',a,fixed=TRUE);halo<-sub('marker-end="[^"]+"','',a);halo<-gsub('#c97908','white',halo,fixed=TRUE);halo<-gsub('stroke-width="1.3"','stroke-width="4"',halo,fixed=TRUE);paste0(halo,a)}
  prob_text<-function(...)sub('<text ','<text stroke="white" stroke-width="2" paint-order="stroke" ',svg_text(...),fixed=TRUE)
- out<-c(out,svg_text(X(0),157,paste0('1−α = ',fmt(1-r$alpha,3)),'#1e40af',14))
+ probability_label_y<-188
+ out<-c(out,prob_text(X(0),probability_label_y,paste0('1−α = ',fmt(1-r$alpha,3)),'#1e40af',14))
  area_label<-paste0(if(r$tail=='two')'α/2 = ' else 'α = ',fmt(if(r$tail=='two')r$alpha/2 else r$alpha,3))
  p_label<-paste0(if(r$tail=='two')'p/2 = ' else 'p = ',pfmt(if(r$tail=='two')r$p/2 else r$p))
  sides<-if(r$tail=='two')c(-1,1) else if(r$tail=='left')-1 else 1
@@ -94,14 +95,14 @@ distribution_svg<-function(r){
   targets<-pmax(-hi+.02,pmin(hi-.02,targets))
   target_x<-X(targets)
   target_y<-245-.45*min(245-Y(pdf(targets)))
-  label_limits<-if(r$tail!='two')c(86,674) else if(side<0)c(86,316) else c(444,674)
+  label_limits<-if(side<0)c(86,280) else c(480,674)
   label_center<-max(label_limits[1]+54,min(label_limits[2]-54,mean(target_x)+side*45))
   # Shared rows and matching horizontal order keep the two arrows from crossing.
   label_x<-label_center+108*(rank(target_x,ties.method='first')-1.5)
-  out<-c(out,prob_text(label_x[1],188,area_label,'#1e40af',13),
-   prob_text(label_x[2],188,p_label,'#c97908',13),
-   area_arrow(label_x[1],197,target_x[1],target_y),
-   p_area_arrow(label_x[2],197,target_x[2],target_y))
+  out<-c(out,prob_text(label_x[1],probability_label_y,area_label,'#1e40af',13),
+   prob_text(label_x[2],probability_label_y,p_label,'#c97908',13),
+   area_arrow(label_x[1],probability_label_y+9,target_x[1],target_y),
+   p_area_arrow(label_x[2],probability_label_y+9,target_x[2],target_y))
  }
  for(cv in cvs){
   cv_x<-X(cv)
