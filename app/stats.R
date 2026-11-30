@@ -52,7 +52,9 @@ svg_text<-function(x,y,label,color='#183d47',size=13,anchor='middle'){
 distribution_svg<-function(r){
  # Exact tail probabilities above; the grid is used only to draw areas.
  pdf<-if(r$distribution=='z')dnorm else function(x)dt(x,r$df)
- hi<-max(4.4,abs(r$stat)+.65,r$critical+.6);xx<-sort(unique(c(seq(-hi,hi,length.out=1401),r$stat,-abs(r$stat),abs(r$stat),-r$critical,r$critical)));dens<-pdf(xx)
+ ci_cv<-if(r$distribution=='z')qnorm(.975) else qt(.975,r$df)
+ ci_stats<-r$stat+c(-ci_cv,ci_cv)
+ hi<-max(4.4,abs(ci_stats)+.65,r$critical+.6);xx<-sort(unique(c(seq(-hi,hi,length.out=1401),r$stat,-abs(r$stat),abs(r$stat),-r$critical,r$critical)));dens<-pdf(xx)
  X<-function(x)62+636*(x+hi)/(2*hi);Y<-function(y)245-145*y/max(dens)
  alpha_mask<-if(r$tail=='two')abs(xx)>=r$critical else if(r$tail=='left')xx<= -r$critical else xx>=r$critical
  p_mask<-if(r$tail=='two')abs(xx)>=abs(r$stat) else if(r$tail=='left')xx<=r$stat else xx>=r$stat
@@ -67,11 +69,8 @@ distribution_svg<-function(r){
  out<-c(out,sprintf('<polyline points="%s" fill="none" stroke="#344b58" stroke-width="2"/><path d="M62 245 H698" stroke="#344b58"/>',paste(sprintf('%.2f,%.2f',X(xx),Y(dens)),collapse=' ')))
  ticks<-seq(ceiling(-hi),floor(hi),by=1)
  for(tick in ticks)if(tick>=-hi&&tick<=hi)out<-c(out,sprintf('<path class="axis-tick" data-value="%s" d="M%.2f 245 V250" stroke="#536c76"/>',tick,X(tick)),svg_text(X(tick),268,format(tick,trim=TRUE),'#536c76',11))
- ci_half<-r$se*(if(r$distribution=='z')qnorm(.975) else qt(.975,r$df))
- ci_bounds<-r$difference+c(-ci_half,ci_half)
- ci_range<-range(ci_bounds,r$delta0)
- ci_x<-function(value) 100+560*(value-ci_range[1])/max(diff(ci_range),.Machine$double.xmin)
- ci_ends<-ci_x(ci_bounds)
+ ci_bounds<-r$difference+c(-ci_cv,ci_cv)*r$se
+ ci_ends<-X(ci_stats)
  ci_label<-paste0(if(r$method=='one')'平均數' else '平均數差異','的 95% CI（原始單位）：[',fmt(ci_bounds[1]),', ',fmt(ci_bounds[2]),']')
  cvs<-if(r$tail=='two')c(-r$critical,r$critical) else if(r$tail=='left')-r$critical else r$critical
  area_arrow<-function(x1,y1,x2,y2)sprintf('<path d="M%.2f %.2f L%.2f %.2f" fill="none" stroke="#1e40af" stroke-width="1.3" marker-end="url(#%s)"/>',x1,y1,x2,y2,arrow_id)
@@ -99,10 +98,10 @@ distribution_svg<-function(r){
  }
  out<-c(out,svg_text(X(r$stat)+if(r$stat<0)-8 else 8,135,paste0(r$distribution,'_obt = ',fmt(r$stat)),'#dc2626',12,if(r$stat<0)'end' else 'start'))
  out<-c(out,sprintf('<path d="M%.2f 91 V245" stroke="#dc2626" stroke-width="2.2"/>',X(r$stat)),svg_text(710,250,if(r$distribution=='z')'z' else paste0('t(',format(round(r$df,2),trim=TRUE),')'),'#183d47',12,'start'),
- sprintf('<path d="M100 324 H660" stroke="#cbd5e1"/><path d="M%.2f 316 V332" stroke="#536c76" stroke-dasharray="2 2"/>',ci_x(r$delta0)),
+ sprintf('<path d="M62 324 H698" stroke="#cbd5e1"/><path d="M%.2f 316 V332" stroke="#536c76" stroke-dasharray="2 2"/>',X(0)),
  sprintf('<path d="M%.2f 324 H%.2f M%.2f 317 V331 M%.2f 317 V331" fill="none" stroke="#c16a16" stroke-width="2.5"/>',ci_ends[1],ci_ends[2],ci_ends[1],ci_ends[2]),
- sprintf('<circle cx="%.2f" cy="324" r="4.5" fill="#dc2626" stroke="white" stroke-width="1.2"/>',ci_x(r$difference)),
- svg_text(ci_x(r$difference),311,paste0(if(r$method=='one')'平均數' else '平均數差',' = ',fmt(r$difference)),'#dc2626',12),
+ sprintf('<circle cx="%.2f" cy="324" r="4.5" fill="#dc2626" stroke="white" stroke-width="1.2"/>',X(r$stat)),
+ svg_text(X(r$stat),311,paste0(if(r$method=='one')'平均數' else '平均數差',' = ',fmt(r$difference)),'#dc2626',12),
  svg_text(380,350,ci_label,'#dc2626',12),
  svg_text(380,372,'此雙側 CI 適用於雙尾比較，不適用於單尾比較情境。','#c32d3b',12),
  '</g></svg>');paste(out,collapse='')
