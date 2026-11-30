@@ -93,8 +93,7 @@ distribution_svg<-function(r){
  }
  for(cv in cvs){
   cv_x<-X(cv)
-  anchor<-if(cv>=0)'start' else if(cv_x>=100)'end' else 'middle'
-  out<-c(out,sprintf('<path d="M%.2f 95 V245" stroke="#c16a16" stroke-width="1.6" stroke-dasharray="5 4"/>',cv_x),sprintf('<path d="M%.2f 245 V256" stroke="#c16a16" stroke-width="1.6"/>',cv_x),svg_text(cv_x,290,paste0(if(cv<0)'−' else '+',if(r$distribution=='z')'zcv' else 'tcv',' = ',fmt(cv)),'#c16a16',12,anchor))
+  out<-c(out,sprintf('<path d="M%.2f 95 V245" stroke="#c16a16" stroke-width="1.6" stroke-dasharray="5 4"/>',cv_x),sprintf('<path d="M%.2f 245 V256" stroke="#c16a16" stroke-width="1.6"/>',cv_x),svg_text(cv_x,290,paste0(if(cv<0)'−' else '+',if(r$distribution=='z')'zcv' else 'tcv',' = ',fmt(cv)),'#c16a16',12))
  }
  out<-c(out,svg_text(X(r$stat)+if(r$stat<0)-8 else 8,135,paste0(r$distribution,'_obt = ',fmt(r$stat)),'#dc2626',12,if(r$stat<0)'end' else 'start'))
  out<-c(out,sprintf('<path d="M%.2f 91 V245" stroke="#dc2626" stroke-width="2.2"/>',X(r$stat)),svg_text(710,250,if(r$distribution=='z')'z' else paste0('t(',format(round(r$df,2),trim=TRUE),')'),'#183d47',12,'start'),
