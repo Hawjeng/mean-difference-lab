@@ -72,7 +72,7 @@ distribution_svg<-function(r){
   for(i in which(run$values)){ids<-starts[i]:ends[i];polygons<-c(polygons,sprintf('<polygon points="%.2f,245 %s %.2f,245" fill="%s" fill-opacity="%s"/>',X(xx[ids[1]]),paste(sprintf('%.2f,%.2f',X(xx[ids]),Y(dens[ids])),collapse=' '),X(xx[ids[length(ids)]]),fill,opacity))}
   polygons
  }
- out<-c(out,shade(p_mask,'#fbbf24'),shade(alpha_mask,'#1e40af',.92))
+ out<-c(out,shade(p_mask,'#fbbf24'),shade(alpha_mask,'#1e40af'))
  out<-c(out,sprintf('<polyline points="%s" fill="none" stroke="#344b58" stroke-width="2"/><path d="M62 245 H698" stroke="#344b58"/>',paste(sprintf('%.2f,%.2f',X(xx),Y(dens)),collapse=' ')))
  ticks<-seq(ceiling(-hi),floor(hi),by=1)
  for(tick in ticks)if(tick>=-hi&&tick<=hi)out<-c(out,sprintf('<path class="axis-tick" data-value="%s" d="M%.2f 245 V250" stroke="#536c76"/>',tick,X(tick)),svg_text(X(tick),268,format(tick,trim=TRUE),'#536c76',11))

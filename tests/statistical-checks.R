@@ -44,6 +44,10 @@ for(m in c('z','welch'))for(tail in c('two','left','right')){
   grepl('<text [^>]*x="380.00" y="188.00"[^>]*>1−α = 0.950</text>',svg,perl=TRUE),grepl(paste0('<text [^>]*y="188.00"[^>]*>',if(tail=='two')'α/2 = 0.025' else 'α = 0.050','</text>'),svg,perl=TRUE),
   grepl('marker-end="url(#area-arrow-',svg,fixed=TRUE),grepl('#1e40af',svg,fixed=TRUE),grepl('#fbbf24',svg,fixed=TRUE),!grepl('alpha-hatch',svg,fixed=TRUE))
  stopifnot(!grepl('-statistic',svg,fixed=TRUE),!grepl(' 分配',svg,fixed=TRUE))
+ if(m=='welch'){
+  cv_labels<-regmatches(svg,gregexpr('<text [^>]*y="290[.]00"[^>]*aria-label="[^"]*tcv = [^"]+"',svg))[[1]]
+  stopifnot(length(cv_labels)==if(tail=='two')2L else 1L)
+ }
  observed_x<-sub('.*<path d="M([0-9.]+) [0-9.]+ V245" stroke="#dc2626".*','\\1',svg,perl=TRUE)
  stopifnot(grepl('^[0-9.]+$',observed_x),grepl(paste0('<text x="',observed_x,'" y="170.00" fill="#dc2626" font-size="12" text-anchor="middle" aria-label="',r$distribution,'_obt'),svg,fixed=TRUE))
  if(m=='z'){
